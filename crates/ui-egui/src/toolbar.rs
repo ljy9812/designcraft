@@ -194,7 +194,10 @@ pub(crate) fn tool_catalog(lang: &str, keymap: &craft_keymap::Keymap) -> Option<
 /// fill and stroke pair, Formatting affects container or text, the apply buttons, View Options and the Screen Mode.
 /// The same commands, tool state and dialogs as the native panel.
 mod framework {
-    use super::{VIEW_OPTIONS, transform_dialog_of};
+    use super::{
+        VIEW_OPTIONS, open_polygon_settings, plain_activation, second_activation, second_activation_dialog, tool_group,
+        transform_dialog_of,
+    };
     use crate::DesignApp;
     use crate::framework_transform::{self as kit, Artwork, MenuRow};
     use crate::theme::Tokens;
