@@ -50,8 +50,15 @@ const MAC_LIGHTS_LEFT: f32 = 10.0;
 /// plus the same gap the lights keep from the top of the window.
 pub const MAC_CONTENT_LEFT: f32 = MAC_LIGHTS_LEFT + 2.0 * MAC_LIGHT_PITCH + MAC_LIGHT + (MAC_APP_BAR - MAC_LIGHT) / 2.0;
 
+/// Whether the start screen stands in for the canvas: with no document open, or while Home shows
+/// it over the open one.
+pub(crate) fn shows_start_screen(has_document: bool, home: bool) -> bool {
+    !has_document || home
+}
+
 impl DesignApp {
     fn session_home(&mut self) {
+        self.ui.show_start_screen = true;
         self.ui.status = crate::i18n::tr(&self.ui.language, "Home").into();
     }
 }

@@ -46,6 +46,10 @@ impl DesignApp {
         }
         let r = self.session.execute(id, &params).map_err(|e| e.to_string());
         self.after_engine();
+        // A new or opened document leaves Home's start screen for its canvas.
+        if r.is_ok() && matches!(id, "file.new" | "file.open" | "file.openIdml" | "file.openBytes" | "file.openRecent" | "file.recovery.open") {
+            self.ui.show_start_screen = false;
+        }
         match &r {
             Err(e) => self.status(e.clone()),
             // Copied text goes to the system clipboard too, whichever way Copy was chosen.

@@ -1432,6 +1432,24 @@ fn check_parent_margin_edits(h: &mut egui_kittest::Harness<'_, DesignApp>) {
     assert_eq!(h.state().session.doc().unwrap().doc, saved);
 }
 
+/// Home shows the start screen over an open document, and a new document clears it.
+#[test]
+fn home_flag_shows_start_screen() {
+    let mut app = app();
+    app.run("file.new", json!({})).unwrap();
+    assert!(app.session.active().is_some(), "a document is open");
+    assert!(!super::shows_start_screen(true, app.ui.show_start_screen), "a document with no Home shows the canvas");
+    app.session_home();
+    assert!(app.ui.show_start_screen, "Home raises the flag");
+    assert!(
+        super::shows_start_screen(app.session.active().is_some(), app.ui.show_start_screen),
+        "Home shows the start screen over the open document"
+    );
+    app.run("file.new", json!({})).unwrap();
+    assert!(!app.ui.show_start_screen, "New clears the Home flag");
+    assert!(!super::shows_start_screen(true, app.ui.show_start_screen), "the canvas is back");
+}
+
 fn edit_parent_resize_field(h: &mut egui_kittest::Harness<'_, DesignApp>, value: &str, input: &str) {
     h.query_all_by(|n| n.role() == egui::accesskit::Role::TextInput && n.value().as_deref() == Some(value)).next().expect("page size field").click();
     h.run_steps(2);

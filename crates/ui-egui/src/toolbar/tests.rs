@@ -469,3 +469,22 @@ fn alt_click_cycles_the_tool_flyout_group() {
     assert!(h.state().app.ui.dialog.is_none(), "plain click after Alt-click must not open Polygon Settings");
     assert_eq!(h.state().app.session.tool_id(), "polygonFrame");
 }
+
+/// A second plain activation of the same tool group within the window opens Polygon Settings for a
+/// polygon tool; any other second activation does not.
+#[test]
+fn second_activation_opens_polygon_settings() {
+    use super::{SECOND_ACTIVATION_MS, second_activation, second_activation_dialog};
+    let slot = 7;
+    let first = Some((slot, 0.0));
+    let second = second_activation(first, slot, SECOND_ACTIVATION_MS / 2.0);
+    assert!(second, "two activations of one group within the window are a double activation");
+    assert!(second_activation(first, slot, SECOND_ACTIVATION_MS), "the window includes its edge");
+    assert!(!second_activation(first, slot, SECOND_ACTIVATION_MS + 1.0), "activations further apart are separate");
+    assert!(!second_activation(first, slot + 1, 1.0), "another group is never a second activation");
+    assert!(!second_activation(None, slot, 1.0), "the first activation of a group is not a double one");
+    assert_eq!(second_activation_dialog(second, "polygon"), Some("polygonSettings"), "Polygon opens its settings");
+    assert_eq!(second_activation_dialog(second, "polygonFrame"), Some("polygonSettings"), "Polygon Frame opens its settings");
+    assert_eq!(second_activation_dialog(second, "rectangleFrame"), None, "another tool opens no Polygon Settings");
+    assert_eq!(second_activation_dialog(false, "polygon"), None, "a first activation opens no settings");
+}

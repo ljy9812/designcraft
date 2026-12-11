@@ -149,7 +149,7 @@ impl DesignApp {
             return;
         }
         let t = theme::Tokens::get(ui.ctx());
-        if self.session.active().is_none() {
+        if chrome::shows_start_screen(self.session.active().is_some(), self.ui.show_start_screen) {
             chrome::start_screen(self, ui);
             return;
         }

@@ -422,6 +422,13 @@ pub struct UiState {
     /// Color panel act on it (X toggles).
     #[serde(skip)]
     pub stroke_front: bool,
+    /// Home is showing the start screen over the open document; New or Open clears it.
+    #[serde(skip)]
+    pub show_start_screen: bool,
+    /// The Tools rail's last plain activation, by tool group and time in milliseconds: a second
+    /// activation of the same group within the window is a touch double tap.
+    #[serde(skip)]
+    pub last_tool_activation: Option<(u32, f64)>,
 }
 
 impl Default for UiState {
@@ -528,6 +535,8 @@ impl Default for UiState {
             last_color: None,
             last_gradient: None,
             stroke_front: false,
+            show_start_screen: false,
+            last_tool_activation: None,
         }
     }
 }

@@ -15,6 +15,54 @@ pub fn show(app: &mut DesignApp, ui: &mut egui::Ui) {
 /// The View Options flyout's labels, by position (separators keep theirs empty).
 const VIEW_OPTIONS: [&str; 8] = ["Frame Edges", "Rulers", "", "Guides", "Smart Guides", "Baseline Grid", "", "Hidden Characters"];
 
+/// How close together, in milliseconds, two plain activations of one tool group must be to count as
+/// a double activation. Touch taps do not produce egui's `double_clicked`, so the rail's own second
+/// activation opens Polygon Settings; a mouse double click still works through the framework.
+const SECOND_ACTIVATION_MS: f64 = 500.0;
+
+/// Whether the plain activation of tool group `slot` at `now` (milliseconds) follows `previous`
+/// within [`SECOND_ACTIVATION_MS`].
+fn second_activation(previous: Option<(u32, f64)>, slot: u32, now: f64) -> bool {
+    previous.is_some_and(|(was, at)| was == slot && now >= at && now - at <= SECOND_ACTIVATION_MS)
+}
+
+/// The dialog a second activation of `tool` opens, if any.
+fn second_activation_dialog(second: bool, tool: &str) -> Option<&'static str> {
+    (second && matches!(tool, "polygon" | "polygonFrame")).then_some("polygonSettings")
+}
+
+/// The Tools-rail group (its place in `TOOL_GROUPS`) of the tool at `tool`'s place on the rail.
+fn tool_group(tool: u8) -> Option<u32> {
+    let mut first = 0;
+    for (group, tools) in TOOL_GROUPS.iter().enumerate() {
+        let end = first + tools.len();
+        if (first..end).contains(&usize::from(tool)) {
+            return Some(group as u32);
+        }
+        first = end;
+    }
+    None
+}
+
+/// Whether this pass's rail activation is a plain pointer click. An Alt-click cycles the group and a
+/// keyboard activation is not a touch tap, so neither counts; the pointer event's own modifiers
+/// matter, not only `i.modifiers`, which the release may have already changed.
+fn plain_activation(ui: &egui::Ui) -> bool {
+    ui.input(|i| {
+        let release = i.events.iter().find_map(|event| match event {
+            egui::Event::PointerButton { button: egui::PointerButton::Primary, pressed: false, modifiers, .. } => Some(*modifiers),
+            _ => None,
+        });
+        release.is_some_and(|modifiers| !modifiers.alt) && !i.modifiers.alt
+    })
+}
+
+/// Opens Polygon Settings with the session's current polygon settings.
+fn open_polygon_settings(app: &mut DesignApp) {
+    let cur = app.session.execute("tool.polygonSettings", &json!({})).unwrap_or_default();
+    app.ui.dialog = Some(crate::dialogs::Dialog::new("polygonSettings", cur));
+}
+
 /// The Object › Transform command a double-clicked tool opens (the Selection tool opens Move).
 fn transform_dialog_of(tool: &str) -> Option<&'static str> {
     match tool {
@@ -278,18 +326,35 @@ mod framework {
                         }
                     });
                     let out = rail(cols).show_rail(ui, |ui, at| footer(app, ui, at));
-                    if let Some(at) = out.select {
-                        app.select_tool(all[usize::from(at)].id);
-                    }
                     // A double click: Polygon Settings for a polygon tool, a transform tool's Object › Transform dialog.
                     if let Some(at) = out.double_clicked {
                         let id = all[usize::from(at)].id;
-                        if matches!(id, "polygon" | "polygonFrame") {
-                            let cur = app.session.execute("tool.polygonSettings", &json!({})).unwrap_or_default();
-                            app.ui.dialog = Some(crate::dialogs::Dialog::new("polygonSettings", cur));
+                        if second_activation_dialog(true, id).is_some() {
+                            open_polygon_settings(app);
                         }
                         if let Some(cmd) = transform_dialog_of(id) {
                             crate::menus::activate(app, cmd, &Value::Null);
+                        }
+                    }
+                    if let Some(at) = out.select {
+                        let id = all[usize::from(at)].id;
+                        app.select_tool(id);
+                        // A touch tap reports no `double_clicked`: a second plain activation of the
+                        // same group within the window opens Polygon Settings too.
+                        let now = ui.input(|i| i.time) * 1000.0;
+                        if let Some(slot) = tool_group(at) {
+                            if !plain_activation(ui) {
+                                app.ui.last_tool_activation = None;
+                            } else {
+                                let second = second_activation(app.ui.last_tool_activation, slot, now);
+                                app.ui.last_tool_activation = Some((slot, now));
+                                let open = second_activation_dialog(second, id);
+                                // The framework's double click may have opened the dialog on the press.
+                                let already = app.ui.dialog.as_ref().is_some_and(|dialog| Some(dialog.id.as_str()) == open);
+                                if open.is_some() && !already {
+                                    open_polygon_settings(app);
+                                }
+                            }
                         }
                     }
                 });
