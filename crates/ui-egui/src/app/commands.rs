@@ -62,6 +62,8 @@ impl DesignApp {
             )
         {
             self.ui.show_start_screen = false;
+            // A rail activation belongs to one document: another document's click is not the same slot's second.
+            self.ui.last_tool_activation = None;
         }
         match &r {
             Err(e) => self.status(e.clone()),
