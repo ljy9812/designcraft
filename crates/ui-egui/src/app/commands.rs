@@ -46,8 +46,21 @@ impl DesignApp {
         }
         let r = self.session.execute(id, &params).map_err(|e| e.to_string());
         self.after_engine();
-        // A new or opened document leaves Home's start screen for its canvas.
-        if r.is_ok() && matches!(id, "file.new" | "file.open" | "file.openIdml" | "file.openBytes" | "file.openRecent" | "file.recovery.open") {
+        // A new or opened document leaves Home's start screen for its canvas (the start screen's
+        // sample button runs `file.newSample`, and activating a document shows its canvas too).
+        if r.is_ok()
+            && matches!(
+                id,
+                "file.new"
+                    | "file.newSample"
+                    | "file.open"
+                    | "file.openIdml"
+                    | "file.openBytes"
+                    | "file.openRecent"
+                    | "file.recovery.open"
+                    | "file.activate"
+            )
+        {
             self.ui.show_start_screen = false;
         }
         match &r {
