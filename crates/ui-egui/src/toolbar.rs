@@ -195,8 +195,7 @@ pub(crate) fn tool_catalog(lang: &str, keymap: &craft_keymap::Keymap) -> Option<
 /// The same commands, tool state and dialogs as the native panel.
 mod framework {
     use super::{
-        VIEW_OPTIONS, open_polygon_settings, plain_activation, second_activation, second_activation_dialog, tool_group,
-        transform_dialog_of,
+        VIEW_OPTIONS, open_polygon_settings, plain_activation, second_activation, second_activation_dialog, tool_group, transform_dialog_of,
     };
     use crate::DesignApp;
     use crate::framework_transform::{self as kit, Artwork, MenuRow};
