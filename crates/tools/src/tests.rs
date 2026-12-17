@@ -51,6 +51,28 @@ fn color_theme_tool_requests_a_palette_without_editing_the_image() {
     assert!(tool.pointer(&cx, &PointerEvent::new(PointerKind::Up, 150.0 + off.x, 150.0 + off.y)).is_empty());
 }
 
+/// The Note tool places the caret where the click landed in a text frame and asks for the New
+/// Note dialog there; a click outside a text frame anchors nothing.
+#[test]
+fn note_tool_places_the_caret_and_asks_for_a_note_in_a_text_frame() {
+    let mut d = Document::new(&NewDocument::default());
+    let lid = d.default_layer();
+    let (fid, _) = d.add_text_frame(SpreadRef::Doc(0), Rect::new(100.0, 100.0, 300.0, 200.0), lid, "Words", ParaFormat::default()).unwrap();
+    let (s, c, l) = (Selection::default(), Cache::new(), CanvasLayout::new(&d, false));
+    let off = l.xf(SpreadRef::Doc(0)).translation();
+    let cx = ctx(&d, &s, &c, &l);
+    let mut tool = create("note");
+    assert_eq!(tool.id(), "note");
+    let a = tool.pointer(&cx, &PointerEvent::new(PointerKind::Down, 150.0 + off.x, 120.0 + off.y));
+    assert!(
+        matches!(&a[..], [Action::Exec(cmd, p), Action::Dialog(id, _)]
+            if cmd == "text.placeCaret" && p["frame"] == fid.0 && p["point"][0].is_number() && *id == "cmd:note.new"),
+        "{a:?}"
+    );
+    assert!(tool.pointer(&cx, &PointerEvent::new(PointerKind::Down, 500.0 + off.x, 400.0 + off.y)).is_empty(), "outside a text frame");
+    assert!(tool.pointer(&cx, &PointerEvent::new(PointerKind::Up, 150.0 + off.x, 120.0 + off.y)).is_empty(), "only the press anchors");
+}
+
 #[test]
 fn frame_tool_drag_emits_begin_preview_commit() {
     let d = Document::new(&NewDocument::default());

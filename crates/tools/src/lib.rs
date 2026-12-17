@@ -18,6 +18,7 @@ mod gradient;
 pub mod layout;
 mod nav;
 pub use nav::{LOCK_OFFSET_PX, PIN_OFFSET_PX, PLACE_DRAG_MIN};
+mod note;
 mod pen;
 mod pencil;
 pub mod select;
@@ -574,6 +575,7 @@ pub fn create(id: &str) -> Box<dyn Tool> {
         "shear" => Box::new(xform::XformTool::new("shear")),
         "eyedropper" => Box::new(xform::EyedropperTool),
         "colorTheme" => Box::new(xform::ColorThemeTool),
+        "note" => Box::new(note::NoteTool),
         "hand" => Box::new(nav::HandTool::default()),
         "placeGun" => Box::new(nav::PlaceGun::default()),
         "zoom" => Box::new(nav::ZoomTool::default()),
